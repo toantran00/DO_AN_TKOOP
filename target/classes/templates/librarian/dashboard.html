@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Thủ Thư</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+
+<div class="lib-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-book-open"></i>
+            <span>Thư Viện</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link active">
+                <i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
+            </a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link">
+                <i class="fas fa-users"></i><span>Quản Lý Độc Giả</span>
+            </a>
+            <a th:href="@{/librarian/books}" class="sidebar-link">
+                <i class="fas fa-book"></i><span>Quản Lý Sách</span>
+            </a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link">
+                <i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span>
+            </a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link">
+                <i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span>
+            </a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link">
+                <i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span>
+            </a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link">
+                <i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div>
+                <div class="username" sec:authentication="name">Admin</div>
+                <div class="role-badge">Thủ Thư</div>
+            </div>
+            <form th:action="@{/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="logout-btn" title="Đăng xuất"><i class="fas fa-sign-out-alt"></i></button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+            <span class="breadcrumb">Trang chủ</span>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon"><i class="fas fa-book"></i></div>
+                <div class="stat-info">
+                    <div class="stat-number" th:text="${totalBooks}">0</div>
+                    <div class="stat-label">Tổng Đầu Sách</div>
+                </div>
+            </div>
+            <div class="stat-card stat-green">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-info">
+                    <div class="stat-number" th:text="${totalReaders}">0</div>
+                    <div class="stat-label">Tổng Độc Giả</div>
+                </div>
+            </div>
+            <div class="stat-card stat-orange">
+                <div class="stat-icon"><i class="fas fa-hand-holding-heart"></i></div>
+                <div class="stat-info">
+                    <div class="stat-number" th:text="${totalBorrowing}">0</div>
+                    <div class="stat-label">Đang Mượn</div>
+                </div>
+            </div>
+            <div class="stat-card stat-red">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-info">
+                    <div class="stat-number" th:text="${pendingReservations}">0</div>
+                    <div class="stat-label">Chờ Xét Đặt Sách</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Phiếu mượn quá hạn -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-exclamation-triangle text-red"></i> Phiếu Mượn Quá Hạn</h3>
+                    <a th:href="@{/librarian/borrow-return}" class="btn btn-sm btn-outline">Xem tất cả</a>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(overdueList)}" class="empty-state">
+                        <i class="fas fa-check-circle text-green"></i>
+                        <p>Không có phiếu quá hạn</p>
+                    </div>
+                    <table th:unless="${#lists.isEmpty(overdueList)}" class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Mã phiếu</th>
+                                <th>Độc giả</th>
+                                <th>Sách</th>
+                                <th>Hạn trả</th>
+                                <th>Quá hạn</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="t : ${overdueList}">
+                                <td th:text="${t.borrowTicketId}"></td>
+                                <td th:text="${t.reader.fullName}"></td>
+                                <td th:text="${t.book.title}"></td>
+                                <td th:text="${#temporals.format(t.dueDate, 'dd/MM/yyyy')}"></td>
+                                <td>
+                                    <span class="badge badge-danger" th:text="${t.calculateOverdueDays() + ' ngày'}"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Yêu cầu đặt sách mới -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-bookmark text-blue"></i> Yêu Cầu Đặt Sách Mới</h3>
+                    <a th:href="@{/librarian/reservations}" class="btn btn-sm btn-outline">Xem tất cả</a>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(recentReservations)}" class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Không có yêu cầu mới</p>
+                    </div>
+                    <table th:unless="${#lists.isEmpty(recentReservations)}" class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Độc giả</th>
+                                <th>Sách</th>
+                                <th>Ngày đặt</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${recentReservations}">
+                                <td th:text="${r.reservationId}"></td>
+                                <td th:text="${r.reader.fullName}"></td>
+                                <td th:text="${r.book.title}"></td>
+                                <td th:text="${#temporals.format(r.reservationDate, 'dd/MM/yyyy')}"></td>
+                                <td>
+                                    <form th:action="@{/librarian/reservations/approve/{id}(id=${r.id})}" method="post" style="display:inline">
+                                        <button class="btn btn-xs btn-success" type="submit">Duyệt</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

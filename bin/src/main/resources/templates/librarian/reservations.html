@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yêu Cầu Đặt Sách</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link active"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-bookmark"></i> Yêu Cầu Đặt Sách</h1>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+
+        <div class="toolbar">
+            <form th:action="@{/librarian/reservations}" method="get" class="search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo độc giả, tên sách..." class="form-control">
+                    <button type="submit" class="btn btn-primary">Tìm</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mã đặt</th>
+                        <th>Độc giả</th>
+                        <th>Sách</th>
+                        <th>Ngày đặt</th>
+                        <th>Hết hạn</th>
+                        <th>Trạng thái</th>
+                        <th>Ghi chú</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r, i : ${reservations.content}">
+                        <td th:text="${i.index + 1 + reservations.number * 10}"></td>
+                        <td><code th:text="${r.reservationId}"></code></td>
+                        <td>
+                            <strong th:text="${r.reader.fullName}"></strong>
+                            <div class="text-muted text-sm" th:text="${r.reader.readerId}"></div>
+                        </td>
+                        <td th:text="${r.book.title}"></td>
+                        <td th:text="${#temporals.format(r.reservationDate, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${r.expiryDate != null ? #temporals.format(r.expiryDate, 'dd/MM/yyyy') : '-'}"></td>
+                        <td>
+                            <span th:switch="${r.status.name()}">
+                                <span th:case="'PENDING'" class="badge badge-warning">Chờ duyệt</span>
+                                <span th:case="'APPROVED'" class="badge badge-success">Đã duyệt</span>
+                                <span th:case="'REJECTED'" class="badge badge-danger">Từ chối</span>
+                                <span th:case="'CANCELLED'" class="badge badge-secondary">Đã hủy</span>
+                                <span th:case="'COMPLETED'" class="badge badge-info">Hoàn thành</span>
+                            </span>
+                        </td>
+                        <td class="text-sm text-muted" th:text="${r.notes ?: '-'}"></td>
+                        <td class="action-cell">
+                            <form th:if="${r.status.name() == 'PENDING'}"
+                                  th:action="@{/librarian/reservations/approve/{id}(id=${r.id})}" method="post" style="display:inline">
+                                <button class="btn btn-xs btn-success" title="Duyệt"><i class="fas fa-check"></i></button>
+                            </form>
+                            <button th:if="${r.status.name() == 'PENDING'}"
+                                    class="btn btn-xs btn-danger"
+                                    onclick="rejectReservation([[${r.id}]])">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(reservations.content)}">
+                        <td colspan="9" class="text-center text-muted">Không có yêu cầu đặt sách nào</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${reservations.totalPages > 1}">
+            <a th:each="i : ${#numbers.sequence(0, reservations.totalPages - 1)}"
+               th:href="@{/librarian/reservations(page=${i}, keyword=${keyword})}"
+               th:text="${i + 1}"
+               th:class="${i == currentPage ? 'page-link active' : 'page-link'}"></a>
+        </div>
+    </main>
+</div>
+
+<!-- Modal từ chối -->
+<div id="rejectModal" class="modal-overlay" style="display:none">
+    <div class="modal-box">
+        <h3><i class="fas fa-times-circle text-danger"></i> Từ Chối Đặt Sách</h3>
+        <form id="rejectForm" method="post">
+            <div class="form-group">
+                <label>Lý do từ chối</label>
+                <textarea name="reason" class="form-control" rows="3" placeholder="Nhập lý do..."></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger">Xác nhận từ chối</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal()">Hủy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:inline="javascript">
+function rejectReservation(id) {
+    document.getElementById('rejectForm').action = '/librarian/reservations/reject/' + id;
+    document.getElementById('rejectModal').style.display = 'flex';
+}
+function closeModal() {
+    document.getElementById('rejectModal').style.display = 'none';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quầy Mượn / Trả Sách</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link active"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-exchange-alt"></i> Quầy Mượn / Trả Sách</h1>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+
+        <!-- Form mượn sách -->
+        <div class="form-card" style="margin-bottom:24px">
+            <h3><i class="fas fa-hand-holding-heart text-blue"></i> Lập Phiếu Mượn Sách</h3>
+            <form th:action="@{/librarian/borrow}" method="post">
+                <div class="form-row">
+                    <div class="form-group" style="flex:1">
+                        <label>Chọn Độc Giả <span class="required">*</span></label>
+                        <select name="readerId" class="form-control" required>
+                            <option value="">-- Chọn độc giả --</option>
+                            <option th:each="r : ${readers}" th:value="${r.id}"
+                                    th:text="${r.readerId + ' - ' + r.fullName + (r.cardStatus.name() == 'LOCKED' ? ' [KHÓA]' : '')}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1">
+                        <label>Chọn Sách <span class="required">*</span></label>
+                        <select name="bookId" class="form-control" required>
+                            <option value="">-- Chọn sách --</option>
+                            <option th:each="b : ${books}" th:value="${b.id}"
+                                    th:text="${b.bookId + ' - ' + b.title + ' (' + b.availableQuantity + ' còn)'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:0; align-self:flex-end">
+                        <button type="submit" class="btn btn-primary" style="height:42px">
+                            <i class="fas fa-plus"></i> Cho Mượn
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Danh sách phiếu mượn -->
+        <div class="toolbar">
+            <form th:action="@{/librarian/borrow-return}" method="get" class="search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên, tên sách..." class="form-control">
+                    <button type="submit" class="btn btn-primary">Tìm</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mã phiếu</th>
+                        <th>Độc giả</th>
+                        <th>Sách</th>
+                        <th>Ngày mượn</th>
+                        <th>Hạn trả</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="t, i : ${tickets.content}"
+                        th:class="${t.status.name() == 'OVERDUE' ? 'row-overdue' : ''}">
+                        <td th:text="${i.index + 1 + tickets.number * 10}"></td>
+                        <td><code th:text="${t.borrowTicketId}"></code></td>
+                        <td>
+                            <strong th:text="${t.reader.fullName}"></strong>
+                            <div class="text-muted text-sm" th:text="${t.reader.readerId}"></div>
+                        </td>
+                        <td th:text="${t.book.title}"></td>
+                        <td th:text="${#temporals.format(t.borrowDate, 'dd/MM/yyyy')}"></td>
+                        <td>
+                            <span th:text="${#temporals.format(t.dueDate, 'dd/MM/yyyy')}"></span>
+                            <span th:if="${t.calculateOverdueDays() > 0}"
+                                  class="badge badge-danger" th:text="'Quá ' + ${t.calculateOverdueDays()} + ' ngày'"></span>
+                        </td>
+                        <td>
+                            <span th:switch="${t.status.name()}">
+                                <span th:case="'BORROWING'" class="badge badge-info">Đang mượn</span>
+                                <span th:case="'RETURNED'" class="badge badge-success">Đã trả</span>
+                                <span th:case="'OVERDUE'" class="badge badge-danger">Quá hạn</span>
+                                <span th:case="'LOST'" class="badge badge-dark">Mất sách</span>
+                            </span>
+                        </td>
+                        <td>
+                            <a th:if="${t.status.name() == 'BORROWING' || t.status.name() == 'OVERDUE'}"
+                               th:href="@{/librarian/return/{id}(id=${t.id})}"
+                               class="btn btn-xs btn-success">
+                                <i class="fas fa-undo"></i> Trả sách
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(tickets.content)}">
+                        <td colspan="8" class="text-center text-muted">Không có phiếu mượn nào</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${tickets.totalPages > 1}">
+            <a th:each="i : ${#numbers.sequence(0, tickets.totalPages - 1)}"
+               th:href="@{/librarian/borrow-return(page=${i}, keyword=${keyword})}"
+               th:text="${i + 1}"
+               th:class="${i == currentPage ? 'page-link active' : 'page-link'}"></a>
+        </div>
+    </main>
+</div>
+</body>
+</html>

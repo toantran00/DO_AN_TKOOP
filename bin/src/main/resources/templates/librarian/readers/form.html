@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${reader.id != null ? 'Sửa Độc Giả' : 'Thêm Độc Giả'}">Form Độc Giả</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link active"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-user-plus" th:if="${reader.id == null}"></i>
+                <i class="fas fa-user-edit" th:unless="${reader.id == null}"></i>
+                <span th:text="${reader.id != null ? 'Sửa Thông Tin Độc Giả' : 'Thêm Độc Giả Mới'}"></span>
+            </h1>
+            <a th:href="@{/librarian/readers}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Quay lại</a>
+        </div>
+
+        <div class="form-card">
+            <form th:action="${reader.id != null ? '/librarian/readers/edit/' + reader.id : '/librarian/readers/add'}"
+                  method="post" th:object="${reader}">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Họ và Tên <span class="required">*</span></label>
+                        <input type="text" th:field="*{fullName}" class="form-control" placeholder="Nguyễn Văn A" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" th:field="*{email}" class="form-control" placeholder="email@example.com">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-phone"></i> Điện thoại</label>
+                        <input type="text" th:field="*{phone}" class="form-control" placeholder="0901234567">
+                    </div>
+                    <div th:if="${reader.id != null}" class="form-group">
+                        <label><i class="fas fa-id-card"></i> Trạng thái thẻ</label>
+                        <select th:field="*{cardStatus}" class="form-control">
+                            <option th:each="s : ${cardStatuses}" th:value="${s}" th:text="${s.name()}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-map-marker-alt"></i> Địa chỉ</label>
+                    <textarea th:field="*{address}" class="form-control" rows="2" placeholder="Địa chỉ đầy đủ..."></textarea>
+                </div>
+
+                <div th:if="${reader.id != null}" class="form-group">
+                    <label><i class="fas fa-calendar-alt"></i> Ngày hết hạn thẻ</label>
+                    <input type="date" th:field="*{cardExpiryDate}" class="form-control">
+                </div>
+
+                <div th:if="${reader.id == null}" class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>Lưu ý:</strong> Hệ thống sẽ tự động tạo tài khoản đăng nhập cho độc giả với:
+                        <br>• Tên đăng nhập: <code>reader_[mãĐG]</code> (ví dụ: <code>reader_dg001</code>)
+                        <br>• Mật khẩu mặc định: <code>123456</code>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        <span th:text="${reader.id != null ? 'Cập Nhật' : 'Thêm Mới'}">Lưu</span>
+                    </button>
+                    <a th:href="@{/librarian/readers}" class="btn btn-outline">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

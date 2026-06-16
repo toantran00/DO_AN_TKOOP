@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Cá Nhân - Thư Viện Số</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="user-body">
+
+<!-- Navbar -->
+<nav class="user-navbar">
+    <div class="navbar-container">
+        <div class="nav-brand">
+            <i class="fas fa-book-reader"></i>
+            <span>Thư Viện Số</span>
+        </div>
+        <ul class="nav-links">
+            <li><a th:href="@{/user/home}" class="nav-link"><i class="fas fa-home"></i> Trang Chủ</a></li>
+            <li><a th:href="@{/user/reservations}" class="nav-link"><i class="fas fa-bookmark"></i> Đặt Sách</a></li>
+            <li><a th:href="@{/user/profile}" class="nav-link active"><i class="fas fa-user"></i> Cá Nhân</a></li>
+        </ul>
+        <div class="nav-user">
+            <div class="user-dropdown">
+                <button class="user-btn">
+                    <i class="fas fa-user-circle"></i>
+                    <span sec:authentication="name">User</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <a th:href="@{/user/profile}"><i class="fas fa-user"></i> Trang cá nhân</a>
+                    <a th:href="@{/logout}"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="profile-page container">
+
+    <!-- Profile header -->
+    <div class="profile-hero">
+        <div class="profile-avatar-big">
+            <i class="fas fa-user-graduate fa-3x"></i>
+        </div>
+        <div class="profile-hero-info">
+            <h1 th:text="${reader?.fullName ?: currentUser.username}">Tên độc giả</h1>
+            <div class="profile-badges">
+                <span th:text="${reader?.readerId ?: 'N/A'}" class="badge badge-primary"></span>
+                <span th:if="${reader != null}"
+                      th:text="${reader.cardStatus.name()}"
+                      th:class="${reader.cardStatus.name() == 'ACTIVE' ? 'badge badge-success' :
+                                  reader.cardStatus.name() == 'LOCKED' ? 'badge badge-danger' : 'badge badge-warning'}">
+                </span>
+            </div>
+            <p class="profile-email"><i class="fas fa-envelope"></i> <span th:text="${currentUser.email ?: 'N/A'}"></span></p>
+        </div>
+        <div class="profile-debt-card" th:if="${reader != null}">
+            <div th:class="${reader.debt > 0 ? 'debt-box has-debt' : 'debt-box no-debt'}">
+                <i class="fas fa-wallet fa-2x"></i>
+                <div>
+                    <span class="debt-label">Công nợ</span>
+                    <span class="debt-amount"
+                          th:text="${#numbers.formatDecimal(reader.debt, 1, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="profile-tabs">
+        <button class="tab-btn active" onclick="showTab('info')"><i class="fas fa-id-card"></i> Thông tin</button>
+        <button class="tab-btn" onclick="showTab('borrow')">
+            <i class="fas fa-book-open"></i> Lịch sử mượn
+            <span class="tab-badge" th:text="${borrowTickets.size()}">0</span>
+        </button>
+        <button class="tab-btn" onclick="showTab('reserve')">
+            <i class="fas fa-bookmark"></i> Đặt sách
+            <span class="tab-badge" th:text="${reservations.size()}">0</span>
+        </button>
+        <button class="tab-btn" onclick="showTab('penalty')"
+                th:class="${unpaidPenalties.size() > 0 ? 'tab-btn has-alert' : 'tab-btn'}">
+            <i class="fas fa-exclamation-triangle"></i> Vi phạm
+            <span class="tab-badge danger" th:if="${unpaidPenalties.size() > 0}" th:text="${unpaidPenalties.size()}"></span>
+        </button>
+    </div>
+
+    <!-- Tab: Info -->
+    <div id="tab-info" class="tab-content active">
+        <div class="info-grid">
+            <div class="info-card-user">
+                <div class="info-card-header"><i class="fas fa-user"></i> Thông tin cá nhân</div>
+                <div class="info-rows">
+                    <div class="info-row"><span>Họ và tên</span><strong th:text="${reader?.fullName ?: 'N/A'}"></strong></div>
+                    <div class="info-row"><span>Tên đăng nhập</span><strong th:text="${currentUser.username}"></strong></div>
+                    <div class="info-row"><span>Email</span><strong th:text="${currentUser.email ?: 'N/A'}"></strong></div>
+                    <div class="info-row"><span>Điện thoại</span><strong th:text="${reader?.phone ?: 'N/A'}"></strong></div>
+                    <div class="info-row"><span>Địa chỉ</span><strong th:text="${reader?.address ?: 'N/A'}"></strong></div>
+                </div>
+            </div>
+            <div class="info-card-user" th:if="${reader != null}">
+                <div class="info-card-header"><i class="fas fa-id-card"></i> Thẻ độc giả</div>
+                <div class="info-rows">
+                    <div class="info-row"><span>Mã thẻ</span><strong th:text="${reader.readerId}"></strong></div>
+                    <div class="info-row">
+                        <span>Trạng thái</span>
+                        <strong th:text="${reader.cardStatus.name() == 'ACTIVE' ? '✅ Đang hoạt động' :
+                                           reader.cardStatus.name() == 'LOCKED' ? '🔒 Bị khóa' : '⚠️ Hết hạn'}"></strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Hạn thẻ</span>
+                        <strong th:text="${reader.cardExpiryDate != null ? #temporals.format(reader.cardExpiryDate, 'dd/MM/yyyy') : 'N/A'}"></strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Công nợ</span>
+                        <strong th:class="${reader.debt > 0 ? 'text-red' : 'text-success'}"
+                                th:text="${#numbers.formatDecimal(reader.debt, 1, 'COMMA', 0, 'POINT') + ' ₫'}"></strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Ngày đăng ký</span>
+                        <strong th:text="${#temporals.format(reader.createdAt, 'dd/MM/yyyy')}"></strong>
+                    </div>
+                </div>
+            </div>
+            <div class="info-card-user" th:if="${reader == null}">
+                <div class="info-card-header text-warning"><i class="fas fa-exclamation-triangle"></i> Chưa có thẻ độc giả</div>
+                <p class="p-3">Bạn chưa được đăng ký thẻ độc giả. Vui lòng liên hệ thủ thư để được cấp thẻ.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Borrow History -->
+    <div id="tab-borrow" class="tab-content">
+        <div class="profile-table-card">
+            <div class="ptable-header"><i class="fas fa-history"></i> Lịch sử mượn/trả sách</div>
+            <div th:if="${#lists.isEmpty(borrowTickets)}" class="empty-state-small">
+                <i class="fas fa-book fa-2x"></i><p>Chưa có lịch sử mượn sách</p>
+                <a th:href="@{/user/home}" class="btn btn-primary btn-sm">Tìm sách ngay</a>
+            </div>
+            <table class="profile-table" th:if="${!#lists.isEmpty(borrowTickets)}">
+                <thead>
+                    <tr><th>Mã PM</th><th>Tên sách</th><th>Ngày mượn</th><th>Hạn trả</th><th>Ngày trả</th><th>Trạng thái</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="t : ${borrowTickets}"
+                        th:class="${t.status.name() == 'OVERDUE' ? 'row-overdue' : ''}">
+                        <td><code th:text="${t.borrowTicketId}"></code></td>
+                        <td th:text="${t.book?.title}">Tên sách</td>
+                        <td th:text="${#temporals.format(t.borrowDate, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${#temporals.format(t.dueDate, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${t.returnDate != null ? #temporals.format(t.returnDate, 'dd/MM/yyyy') : '—'}"></td>
+                        <td>
+                            <span th:switch="${t.status.name()}">
+                                <span th:case="'BORROWING'" class="badge badge-info">Đang mượn</span>
+                                <span th:case="'RETURNED'" class="badge badge-success">Đã trả</span>
+                                <span th:case="'OVERDUE'" class="badge badge-danger">Quá hạn</span>
+                                <span th:case="'LOST'" class="badge badge-dark">Mất sách</span>
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab: Reservations -->
+    <div id="tab-reserve" class="tab-content">
+        <div class="profile-table-card">
+            <div class="ptable-header"><i class="fas fa-bookmark"></i> Đơn đặt sách của tôi</div>
+            <div th:if="${#lists.isEmpty(reservations)}" class="empty-state-small">
+                <i class="fas fa-bookmark fa-2x"></i><p>Chưa có đơn đặt sách nào</p>
+                <a th:href="@{/user/reservations}" class="btn btn-primary btn-sm">Đặt sách ngay</a>
+            </div>
+            <table class="profile-table" th:if="${!#lists.isEmpty(reservations)}">
+                <thead>
+                    <tr><th>Mã DS</th><th>Tên sách</th><th>Ngày đặt</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r : ${reservations}">
+                        <td><code th:text="${r.reservationId}"></code></td>
+                        <td th:text="${r.book?.title}">Tên sách</td>
+                        <td th:text="${#temporals.format(r.reservationDate, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${r.expiryDate != null ? #temporals.format(r.expiryDate, 'dd/MM/yyyy') : '—'}"></td>
+                        <td>
+                            <span th:switch="${r.status.name()}">
+                                <span th:case="'PENDING'" class="badge badge-warning">Chờ duyệt</span>
+                                <span th:case="'APPROVED'" class="badge badge-success">Đã duyệt</span>
+                                <span th:case="'REJECTED'" class="badge badge-danger">Từ chối</span>
+                                <span th:case="'CANCELLED'" class="badge badge-secondary">Đã hủy</span>
+                                <span th:case="'COMPLETED'" class="badge badge-info">Hoàn thành</span>
+                            </span>
+                        </td>
+                        <td>
+                            <form th:if="${r.status.name() == 'PENDING'}"
+                                  th:action="@{/user/reservations/cancel/{id}(id=${r.id})}" method="post"
+                                  onsubmit="return confirm('Hủy đơn đặt sách này?')">
+                                <button type="submit" class="btn btn-danger btn-xs">Hủy</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab: Penalties -->
+    <div id="tab-penalty" class="tab-content">
+        <div class="profile-table-card">
+            <div class="ptable-header text-red"><i class="fas fa-exclamation-triangle"></i> Phiếu vi phạm chưa thanh toán</div>
+            <div th:if="${#lists.isEmpty(unpaidPenalties)}" class="empty-state-small success-empty">
+                <i class="fas fa-check-circle fa-2x text-success"></i>
+                <p>Không có vi phạm nào. Bạn là độc giả xuất sắc! 🎉</p>
+            </div>
+            <table class="profile-table" th:if="${!#lists.isEmpty(unpaidPenalties)}">
+                <thead>
+                    <tr><th>Mã VP</th><th>Sách</th><th>Quá hạn</th><th>Phí phạt</th><th>Bồi thường</th><th>Tổng cộng</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="p : ${unpaidPenalties}" class="row-penalty">
+                        <td><code th:text="${p.penaltyId}"></code></td>
+                        <td th:text="${p.book?.title}"></td>
+                        <td>
+                            <span th:text="${p.overdueDays > 0 ? p.overdueDays + ' ngày' : '—'}"></span>
+                        </td>
+                        <td th:text="${#numbers.formatDecimal(p.overdueFine, 1, 'COMMA', 0, 'POINT') + ' ₫'}"></td>
+                        <td th:text="${#numbers.formatDecimal(p.compensationFee, 1, 'COMMA', 0, 'POINT') + ' ₫'}"></td>
+                        <td class="text-red font-bold"
+                            th:text="${#numbers.formatDecimal(p.totalFine, 1, 'COMMA', 0, 'POINT') + ' ₫'}"></td>
+                    </tr>
+                    <tr class="total-row">
+                        <td colspan="5" class="text-right font-bold">Tổng công nợ:</td>
+                        <td class="text-red font-bold"
+                            th:text="${#numbers.formatDecimal(reader?.debt, 1, 'COMMA', 0, 'POINT') + ' ₫'}"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div th:if="${!#lists.isEmpty(unpaidPenalties)}" class="penalty-notice">
+                <i class="fas fa-info-circle"></i>
+                Vui lòng đến quầy thư viện để thanh toán phí vi phạm. Thẻ của bạn có thể bị khóa nếu không thanh toán kịp thời.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<footer class="user-footer">
+    <div class="footer-content">
+        <div class="footer-brand"><i class="fas fa-book-reader fa-2x"></i><span>Thư Viện Số</span></div>
+        <p>© 2026 Hệ Thống Quản Lý Thư Viện</p>
+    </div>
+</footer>
+
+<script>
+function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+document.querySelector('.user-btn').addEventListener('click', function() {
+    document.querySelector('.dropdown-menu').classList.toggle('show');
+});
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.user-dropdown')) {
+        document.querySelector('.dropdown-menu').classList.remove('show');
+    }
+});
+</script>
+</body>
+</html>

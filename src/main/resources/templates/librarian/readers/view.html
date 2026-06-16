@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Độc Giả</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link active"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <form th:action="@{/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="logout-btn" title="Đăng xuất"><i class="fas fa-sign-out-alt"></i></button>
+            </form>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-user"></i> Chi Tiết Độc Giả</h1>
+            <div>
+                <a th:href="@{/librarian/readers/edit/{id}(id=${reader.id})}" class="btn btn-warning"><i class="fas fa-edit"></i> Sửa</a>
+                <a th:href="@{/librarian/readers}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Quay lại</a>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-card">
+                <div class="detail-card-header">
+                    <div class="reader-avatar"><i class="fas fa-user-circle fa-3x"></i></div>
+                    <div>
+                        <h2 th:text="${reader.fullName}"></h2>
+                        <code th:text="${reader.readerId}"></code>
+                        <span th:switch="${reader.cardStatus.name()}" style="margin-left:8px">
+                            <span th:case="'ACTIVE'" class="badge badge-success">Hoạt động</span>
+                            <span th:case="'LOCKED'" class="badge badge-danger">Bị khóa</span>
+                            <span th:case="'EXPIRED'" class="badge badge-warning">Hết hạn</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="detail-info-list">
+                    <div class="detail-info-item">
+                        <span class="info-label"><i class="fas fa-envelope"></i> Email</span>
+                        <span th:text="${reader.email ?: '-'}"></span>
+                    </div>
+                    <div class="detail-info-item">
+                        <span class="info-label"><i class="fas fa-phone"></i> Điện thoại</span>
+                        <span th:text="${reader.phone ?: '-'}"></span>
+                    </div>
+                    <div class="detail-info-item">
+                        <span class="info-label"><i class="fas fa-map-marker-alt"></i> Địa chỉ</span>
+                        <span th:text="${reader.address ?: '-'}"></span>
+                    </div>
+                    <div class="detail-info-item">
+                        <span class="info-label"><i class="fas fa-calendar-alt"></i> Hết hạn thẻ</span>
+                        <span th:text="${reader.cardExpiryDate != null ? #temporals.format(reader.cardExpiryDate, 'dd/MM/yyyy') : '-'}"></span>
+                    </div>
+                    <div class="detail-info-item">
+                        <span class="info-label"><i class="fas fa-money-bill-wave"></i> Nợ phí</span>
+                        <span th:class="${reader.debt > 0 ? 'text-danger font-bold' : 'text-success'}"
+                              th:text="${reader.debt > 0 ? #numbers.formatDecimal(reader.debt, 0, 'COMMA', 0, 'POINT') + ' ₫' : 'Không nợ'}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch sử mượn sách -->
+        <div class="table-card" style="margin-top:24px">
+            <div class="card-header">
+                <h3><i class="fas fa-history"></i> Lịch Sử Mượn Sách</h3>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Mã phiếu</th>
+                        <th>Tên sách</th>
+                        <th>Ngày mượn</th>
+                        <th>Hạn trả</th>
+                        <th>Ngày trả</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="t : ${borrowHistory}">
+                        <td><code th:text="${t.borrowTicketId}"></code></td>
+                        <td th:text="${t.book.title}"></td>
+                        <td th:text="${#temporals.format(t.borrowDate, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${#temporals.format(t.dueDate, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${t.returnDate != null ? #temporals.format(t.returnDate, 'dd/MM/yyyy') : '-'}"></td>
+                        <td>
+                            <span th:switch="${t.status.name()}">
+                                <span th:case="'BORROWING'" class="badge badge-info">Đang mượn</span>
+                                <span th:case="'RETURNED'" class="badge badge-success">Đã trả</span>
+                                <span th:case="'OVERDUE'" class="badge badge-danger">Quá hạn</span>
+                                <span th:case="'LOST'" class="badge badge-dark">Mất sách</span>
+                            </span>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(borrowHistory)}">
+                        <td colspan="6" class="text-center text-muted">Chưa có lịch sử mượn</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

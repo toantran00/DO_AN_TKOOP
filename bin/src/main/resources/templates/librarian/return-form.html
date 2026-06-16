@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xử Lý Trả Sách</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link active"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-undo"></i> Xử Lý Trả Sách & Tính Phí Vi Phạm</h1>
+            <a th:href="@{/librarian/borrow-return}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Quay lại</a>
+        </div>
+
+        <div class="return-grid">
+            <!-- Thông tin phiếu mượn -->
+            <div class="info-card">
+                <div class="info-card-header"><i class="fas fa-receipt"></i> Thông Tin Phiếu Mượn</div>
+                <div class="info-list">
+                    <div class="info-row">
+                        <span class="info-key">Mã phiếu:</span>
+                        <span class="info-val"><code th:text="${ticket.borrowTicketId}"></code></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Độc giả:</span>
+                        <span class="info-val" th:text="${ticket.reader.fullName + ' (' + ticket.reader.readerId + ')'}"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Sách:</span>
+                        <span class="info-val"><strong th:text="${ticket.book.title}"></strong></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Giá sách:</span>
+                        <span class="info-val" th:text="${#numbers.formatDecimal(ticket.book.price, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Ngày mượn:</span>
+                        <span class="info-val" th:text="${#temporals.format(ticket.borrowDate, 'dd/MM/yyyy')}"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key">Hạn trả:</span>
+                        <span class="info-val" th:text="${#temporals.format(ticket.dueDate, 'dd/MM/yyyy')}"></span>
+                    </div>
+                    <div class="info-row highlight-row" th:if="${overdueDays > 0}">
+                        <span class="info-key text-danger"><i class="fas fa-clock"></i> Quá hạn:</span>
+                        <span class="info-val text-danger"><strong th:text="${overdueDays + ' ngày'}"></strong></span>
+                    </div>
+                    <div class="info-row highlight-row" th:if="${overdueDays > 0}">
+                        <span class="info-key text-danger">Phí quá hạn:</span>
+                        <span class="info-val text-danger"><strong th:text="${#numbers.formatDecimal(overdueFine, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form xử lý trả -->
+            <div class="form-card">
+                <h3><i class="fas fa-calculator text-orange"></i> Xử Lý Trả & Tính Phí</h3>
+                <form th:action="@{/librarian/return/{id}(id=${ticket.id})}" method="post">
+                    <div class="form-group">
+                        <label><i class="fas fa-exclamation-triangle"></i> Tình trạng sách</label>
+                        <select name="damageLevel" id="damageLevel" class="form-control" onchange="calcFine()">
+                            <option th:each="d : ${damageLevels}" th:value="${d}" th:selected="${d.name() == 'NONE'}"
+                                    th:text="${
+                                        d.name() == 'NONE' ? 'Bình thường (không hư hỏng)' :
+                                        d.name() == 'LIGHT' ? 'Hư nhẹ (30% giá trị)' :
+                                        d.name() == 'MEDIUM' ? 'Hư vừa (60% giá trị)' :
+                                        d.name() == 'HEAVY' ? 'Hư nặng (100% giá trị)' :
+                                        'Mất sách (150% giá trị)'}"></option>
+                        </select>
+                    </div>
+
+                    <div class="fine-preview" id="finePreview">
+                        <div class="fine-row">
+                            <span>Phí quá hạn (<span id="days" th:text="${overdueDays}"></span> ngày × 2.000₫):</span>
+                            <span id="overdueFineDisplay" th:text="${#numbers.formatDecimal(overdueFine, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></span>
+                        </div>
+                        <div class="fine-row">
+                            <span>Phí bồi thường:</span>
+                            <span id="compensationDisplay">0 ₫</span>
+                        </div>
+                        <div class="fine-row fine-total">
+                            <span>Tổng phí phạt:</span>
+                            <span id="totalFineDisplay" th:text="${#numbers.formatDecimal(overdueFine, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="reasonGroup" style="display:none">
+                        <label><i class="fas fa-comment"></i> Ghi chú tình trạng</label>
+                        <textarea name="reason" class="form-control" rows="2" placeholder="Mô tả tình trạng sách..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-sticky-note"></i> Ghi chú thêm</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Ghi chú..."></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-check"></i> Xác Nhận Trả Sách
+                        </button>
+                        <a th:href="@{/librarian/borrow-return}" class="btn btn-outline">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script th:inline="javascript">
+const bookPrice = [[${ticket.book.price}]];
+const overdueFine = [[${overdueFine}]];
+
+function calcFine() {
+    const level = document.getElementById('damageLevel').value;
+    const rates = { NONE: 0, LIGHT: 0.3, MEDIUM: 0.6, HEAVY: 1.0, LOST: 1.5 };
+    const compensation = Math.round(bookPrice * (rates[level] || 0));
+    const total = Math.round(overdueFine + compensation);
+
+    document.getElementById('compensationDisplay').textContent = compensation.toLocaleString('vi-VN') + ' ₫';
+    document.getElementById('totalFineDisplay').textContent = total.toLocaleString('vi-VN') + ' ₫';
+    document.getElementById('reasonGroup').style.display = level !== 'NONE' ? 'block' : 'none';
+}
+calcFine();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="110" height="150" viewBox="0 0 110 150">
+  <rect width="110" height="150" fill="#e2e8f0" rx="6"/>
+  <rect x="20" y="35" width="70" height="5" rx="2" fill="#a0aec0"/>
+  <rect x="25" y="48" width="60" height="4" rx="2" fill="#cbd5e0"/>
+  <rect x="30" y="58" width="50" height="4" rx="2" fill="#cbd5e0"/>
+  <path d="M38 80 L55 100 L72 80 Z" fill="#a0aec0"/>
+  <circle cx="70" cy="72" r="8" fill="#a0aec0"/>
+  <text x="55" y="130" text-anchor="middle" font-size="10" fill="#718096" font-family="sans-serif">Chưa có ảnh</text>
+</svg>

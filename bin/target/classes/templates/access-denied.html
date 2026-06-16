@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Từ chối truy cập - Thư Viện Số</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="error-body">
+<div class="error-page">
+    <div class="error-icon">
+        <i class="fas fa-lock fa-4x"></i>
+    </div>
+    <h1 class="error-code">403</h1>
+    <h2>Từ Chối Truy Cập</h2>
+    <p>Bạn không có quyền truy cập trang này.<br>Vui lòng đăng nhập với tài khoản có quyền phù hợp.</p>
+    <div class="error-actions">
+        <a th:href="@{/dashboard}" class="btn btn-primary"><i class="fas fa-home"></i> Trang chủ</a>
+        <a th:href="@{/login}" class="btn btn-outline"><i class="fas fa-sign-in-alt"></i> Đăng nhập lại</a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt Sách - Thư Viện Số</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="user-body">
+
+<!-- Navbar -->
+<nav class="user-navbar">
+    <div class="navbar-container">
+        <div class="nav-brand">
+            <i class="fas fa-book-reader"></i>
+            <span>Thư Viện Số</span>
+        </div>
+        <ul class="nav-links">
+            <li><a th:href="@{/user/home}" class="nav-link"><i class="fas fa-home"></i> Trang Chủ</a></li>
+            <li><a th:href="@{/user/reservations}" class="nav-link active"><i class="fas fa-bookmark"></i> Đặt Sách</a></li>
+            <li><a th:href="@{/user/profile}" class="nav-link"><i class="fas fa-user"></i> Cá Nhân</a></li>
+        </ul>
+        <div class="nav-user">
+            <div class="user-dropdown">
+                <button class="user-btn">
+                    <i class="fas fa-user-circle"></i>
+                    <span sec:authentication="name">User</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <a th:href="@{/user/profile}"><i class="fas fa-user"></i> Trang cá nhân</a>
+                    <a th:href="@{/logout}"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container reserve-page">
+
+    <div class="page-header-user">
+        <h1><i class="fas fa-bookmark"></i> Đặt Sách</h1>
+        <p>Tìm kiếm và đặt sách bạn muốn mượn. Tối đa <strong>3 đơn đặt</strong> cùng lúc.</p>
+    </div>
+
+    <!-- Alerts -->
+    <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+    <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+
+    <!-- Search books -->
+    <div class="reserve-search-card">
+        <div class="reserve-search-header">
+            <i class="fas fa-search"></i> Tìm Sách Để Đặt
+        </div>
+        <form th:action="@{/user/reservations}" method="get" class="reserve-search-form">
+            <input type="text" name="keyword" th:value="${keyword}"
+                   placeholder="Nhập tên sách, tác giả..." class="reserve-search-input">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Tìm
+            </button>
+        </form>
+    </div>
+
+    <!-- Book results -->
+    <div th:if="${books != null and !#lists.isEmpty(books.content)}" class="reserve-book-grid">
+        <div th:each="b : ${books.content}" class="reserve-book-card">
+            <div class="rbc-cover">
+                <i class="fas fa-book fa-2x"></i>
+                <span class="rbc-cat" th:text="${b.category}"></span>
+            </div>
+            <div class="rbc-body">
+                <h4 th:text="${b.title}">Tên sách</h4>
+                <p class="rbc-author"><i class="fas fa-pen"></i> <span th:text="${b.author}"></span></p>
+                <p class="rbc-id"><i class="fas fa-barcode"></i> <span th:text="${b.bookId}"></span></p>
+                <div th:class="${b.availableQuantity > 0 ? 'rbc-avail avail-yes' : 'rbc-avail avail-no'}">
+                    <i class="fas fa-circle"></i>
+                    <span th:text="${b.availableQuantity > 0 ? 'Còn ' + b.availableQuantity + ' cuốn' : 'Hết sách'}"></span>
+                </div>
+                <div class="rbc-actions">
+                    <a th:href="@{/user/books/{id}(id=${b.id})}" class="btn-outline-sm">
+                        <i class="fas fa-info-circle"></i> Chi tiết
+                    </a>
+                    <form th:action="@{/user/reservations/request}" method="post" style="display:inline">
+                        <input type="hidden" name="bookId" th:value="${b.id}">
+                        <button type="submit"
+                                th:disabled="${b.availableQuantity == 0}"
+                                th:class="${b.availableQuantity > 0 ? 'btn-reserve-sm' : 'btn-reserve-sm disabled'}">
+                            <i class="fas fa-bookmark"></i>
+                            <span th:text="${b.availableQuantity > 0 ? 'Đặt ngay' : 'Hết sách'}">Đặt ngay</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination for search results -->
+    <div class="user-pagination" th:if="${books != null and books.totalPages > 1}">
+        <a th:if="${books.hasPrevious()}"
+           th:href="@{/user/reservations(page=${currentPage - 1}, keyword=${keyword})}"
+           class="page-btn"><i class="fas fa-chevron-left"></i></a>
+        <a th:each="i : ${#numbers.sequence(0, books.totalPages - 1)}"
+           th:href="@{/user/reservations(page=${i}, keyword=${keyword})}"
+           th:text="${i + 1}"
+           th:class="${i == currentPage ? 'page-num active' : 'page-num'}"></a>
+        <a th:if="${books.hasNext()}"
+           th:href="@{/user/reservations(page=${currentPage + 1}, keyword=${keyword})}"
+           class="page-btn"><i class="fas fa-chevron-right"></i></a>
+    </div>
+
+    <!-- My Reservations -->
+    <div class="my-reservations-section">
+        <div class="section-title-box">
+            <h2><i class="fas fa-list"></i> Đơn Đặt Sách Của Tôi</h2>
+            <span class="res-count-badge" th:text="${myReservations.size() + '/3 đơn'}">0/3 đơn</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(myReservations)}" class="empty-res">
+            <i class="fas fa-bookmark fa-3x"></i>
+            <h3>Chưa có đơn đặt sách nào</h3>
+            <p>Hãy tìm kiếm và đặt sách bên trên!</p>
+        </div>
+
+        <div class="reservation-cards" th:if="${!#lists.isEmpty(myReservations)}">
+            <div th:each="r : ${myReservations}" class="res-card">
+                <div class="res-card-icon">
+                    <i class="fas fa-bookmark"></i>
+                </div>
+                <div class="res-card-body">
+                    <div class="res-book-title" th:text="${r.book?.title}">Tên sách</div>
+                    <div class="res-book-id" th:text="${r.book?.bookId}"></div>
+                    <div class="res-meta">
+                        <span><i class="fas fa-calendar"></i> Ngày đặt: <strong th:text="${#temporals.format(r.reservationDate, 'dd/MM/yyyy')}"></strong></span>
+                        <span th:if="${r.expiryDate != null}">
+                            <i class="fas fa-hourglass"></i> Hết hạn: <strong th:text="${#temporals.format(r.expiryDate, 'dd/MM/yyyy')}"></strong>
+                        </span>
+                    </div>
+                    <div class="res-id"><code th:text="${r.reservationId}"></code></div>
+                </div>
+                <div class="res-card-right">
+                    <span th:switch="${r.status.name()}" class="res-status-badge">
+                        <span th:case="'PENDING'" class="badge badge-warning">⏳ Chờ duyệt</span>
+                        <span th:case="'APPROVED'" class="badge badge-success">✅ Đã duyệt</span>
+                        <span th:case="'REJECTED'" class="badge badge-danger">❌ Từ chối</span>
+                        <span th:case="'CANCELLED'" class="badge badge-secondary">🚫 Đã hủy</span>
+                        <span th:case="'COMPLETED'" class="badge badge-info">📚 Hoàn thành</span>
+                    </span>
+                    <form th:if="${r.status.name() == 'PENDING'}"
+                          th:action="@{/user/reservations/cancel/{id}(id=${r.id})}" method="post"
+                          onsubmit="return confirm('Bạn có muốn hủy đơn đặt sách này không?')">
+                        <button type="submit" class="btn btn-danger btn-sm" style="margin-top:8px">
+                            <i class="fas fa-times"></i> Hủy đơn
+                        </button>
+                    </form>
+                    <div th:if="${r.notes != null and r.notes != ''}" class="res-note">
+                        <i class="fas fa-comment"></i> <span th:text="${r.notes}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reservation info box -->
+    <div class="reservation-info-box">
+        <h4><i class="fas fa-info-circle"></i> Quy định đặt sách</h4>
+        <ul>
+            <li><i class="fas fa-check text-success"></i> Mỗi độc giả được đặt tối đa <strong>3 đơn</strong> cùng lúc</li>
+            <li><i class="fas fa-check text-success"></i> Đơn đặt sẽ được xét duyệt trong vòng <strong>1-2 ngày làm việc</strong></li>
+            <li><i class="fas fa-check text-success"></i> Sau khi duyệt, bạn có <strong>3 ngày</strong> để đến lấy sách</li>
+            <li><i class="fas fa-check text-success"></i> Có thể hủy đơn khi trạng thái còn là <strong>Chờ duyệt</strong></li>
+            <li><i class="fas fa-times text-red"></i> Thẻ bị khóa hoặc còn công nợ sẽ không thể đặt sách</li>
+        </ul>
+    </div>
+</div>
+
+<footer class="user-footer">
+    <div class="footer-content">
+        <div class="footer-brand"><i class="fas fa-book-reader fa-2x"></i><span>Thư Viện Số</span></div>
+        <p>© 2026 Hệ Thống Quản Lý Thư Viện</p>
+    </div>
+</footer>
+
+<script>
+document.querySelector('.user-btn').addEventListener('click', function() {
+    document.querySelector('.dropdown-menu').classList.toggle('show');
+});
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.user-dropdown')) {
+        document.querySelector('.dropdown-menu').classList.remove('show');
+    }
+});
+</script>
+</body>
+</html>

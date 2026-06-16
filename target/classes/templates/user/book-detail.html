@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${book.title + ' - Thư Viện Số'}">Chi tiết sách</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="user-body">
+
+<!-- Navbar -->
+<nav class="user-navbar">
+    <div class="navbar-container">
+        <div class="nav-brand">
+            <i class="fas fa-book-reader"></i>
+            <span>Thư Viện Số</span>
+        </div>
+        <ul class="nav-links">
+            <li><a th:href="@{/user/home}" class="nav-link"><i class="fas fa-home"></i> Trang Chủ</a></li>
+            <li><a th:href="@{/user/reservations}" class="nav-link"><i class="fas fa-bookmark"></i> Đặt Sách</a></li>
+            <li><a th:href="@{/user/profile}" class="nav-link"><i class="fas fa-user"></i> Cá Nhân</a></li>
+        </ul>
+        <div class="nav-user">
+            <div class="user-dropdown">
+                <button class="user-btn">
+                    <i class="fas fa-user-circle"></i>
+                    <span sec:authentication="name">User</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <a th:href="@{/user/profile}"><i class="fas fa-user"></i> Trang cá nhân</a>
+                    <form th:action="@{/logout}" method="post" style="margin:0">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" style="background:none;border:none;cursor:pointer;padding:8px 16px;width:100%;text-align:left;color:inherit"><i class="fas fa-sign-out-alt"></i> Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container book-detail-page">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb-nav">
+        <a th:href="@{/user/home}"><i class="fas fa-home"></i> Trang chủ</a>
+        <i class="fas fa-chevron-right"></i>
+        <span th:text="${book.title}">Tên sách</span>
+    </div>
+
+    <!-- Alerts -->
+    <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+    <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+
+    <!-- Book Detail Card -->
+    <div class="book-detail-card">
+        <!-- Book Cover Side -->
+        <div class="book-detail-cover">
+            <div class="bdc-inner">
+                <i class="fas fa-book fa-5x"></i>
+                <div class="bdc-cat" th:text="${book.category ?: 'Sách'}"></div>
+            </div>
+            <div th:class="${book.availableQuantity > 0 ? 'bdc-status avail' : 'bdc-status unavail'}">
+                <i th:class="${book.availableQuantity > 0 ? 'fas fa-check-circle' : 'fas fa-times-circle'}"></i>
+                <span th:text="${book.availableQuantity > 0 ? 'Có thể mượn' : 'Hết sách'}"></span>
+            </div>
+            <div class="bdc-qty">
+                <span>Còn lại: </span>
+                <strong th:text="${book.availableQuantity + '/' + book.quantity}">0/0</strong>
+            </div>
+        </div>
+
+        <!-- Book Info Side -->
+        <div class="book-detail-info">
+            <h1 class="bdi-title" th:text="${book.title}">Tên sách</h1>
+            <p class="bdi-author">
+                <i class="fas fa-pen-nib"></i>
+                <span th:text="${book.author}">Tác giả</span>
+            </p>
+
+            <div class="bdi-tags">
+                <span class="tag" th:if="${book.category != null}" th:text="${book.category}"></span>
+                <span th:class="${book.status.name() == 'AVAILABLE' ? 'tag tag-green' :
+                                   book.status.name() == 'UNAVAILABLE' ? 'tag tag-red' : 'tag tag-orange'}"
+                      th:text="${book.status.name() == 'AVAILABLE' ? 'Đang lưu hành' :
+                                  book.status.name() == 'UNAVAILABLE' ? 'Ngừng lưu hành' :
+                                  book.status.name() == 'DAMAGED' ? 'Hư hỏng' : 'Đã mất'}"></span>
+            </div>
+
+            <div class="bdi-meta-grid">
+                <div class="bdi-meta-item">
+                    <span class="meta-label"><i class="fas fa-barcode"></i> Mã sách</span>
+                    <span class="meta-value" th:text="${book.bookId}"></span>
+                </div>
+                <div class="bdi-meta-item" th:if="${book.isbn != null}">
+                    <span class="meta-label"><i class="fas fa-hashtag"></i> ISBN</span>
+                    <span class="meta-value" th:text="${book.isbn}"></span>
+                </div>
+                <div class="bdi-meta-item" th:if="${book.publisher != null}">
+                    <span class="meta-label"><i class="fas fa-building"></i> NXB</span>
+                    <span class="meta-value" th:text="${book.publisher}"></span>
+                </div>
+                <div class="bdi-meta-item" th:if="${book.publishYear != null}">
+                    <span class="meta-label"><i class="fas fa-calendar"></i> Năm XB</span>
+                    <span class="meta-value" th:text="${book.publishYear}"></span>
+                </div>
+                <div class="bdi-meta-item" th:if="${book.price != null}">
+                    <span class="meta-label"><i class="fas fa-tag"></i> Giá trị</span>
+                    <span class="meta-value"
+                          th:text="${#numbers.formatDecimal(book.price, 1, 'COMMA', 0, 'POINT') + ' ₫'}"></span>
+                </div>
+                <div class="bdi-meta-item" th:if="${book.location != null}">
+                    <span class="meta-label"><i class="fas fa-map-marker-alt"></i> Vị trí</span>
+                    <span class="meta-value" th:text="${book.location}"></span>
+                </div>
+            </div>
+
+            <div th:if="${book.description != null}" class="bdi-desc">
+                <h3><i class="fas fa-align-left"></i> Mô tả sách</h3>
+                <p th:text="${book.description}"></p>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="bdi-actions">
+                <form th:action="@{/user/reservations/request}" method="post" style="display:inline-block"
+                      onsubmit="return confirm('Bạn có chắc chắn muốn đặt giữ cuốn sách này không?');">
+                    <input type="hidden" name="bookId" th:value="${book.id}">
+                    <button type="submit"
+                            th:disabled="${book.availableQuantity == 0}"
+                            th:class="${book.availableQuantity > 0 ? 'btn btn-primary btn-lg' : 'btn btn-secondary btn-lg disabled'}">
+                        <i class="fas fa-bookmark"></i>
+                        <span th:text="${book.availableQuantity > 0 ? 'Đặt sách' : 'Hết sách'}">Đặt sách</span>
+                    </button>
+                </form>
+                <a th:href="@{/user/home}" class="btn btn-outline btn-lg">
+                    <i class="fas fa-arrow-left"></i> Quay lại
+                </a>
+            </div>
+
+            <div th:if="${book.availableQuantity == 0}" class="bdi-unavail-hint">
+                <i class="fas fa-info-circle"></i>
+                Sách hiện đang hết. Bạn có thể đặt trước và sẽ được thông báo khi sách có sẵn.
+            </div>
+        </div>
+    </div>
+
+    <!-- Borrowing rules box -->
+    <div class="borrow-rules-box">
+        <h4><i class="fas fa-clipboard-list"></i> Quy định mượn sách</h4>
+        <div class="rules-grid">
+            <div class="rule-item">
+                <i class="fas fa-clock text-blue"></i>
+                <div>
+                    <strong>Thời gian mượn</strong>
+                    <span>Tối đa 14 ngày</span>
+                </div>
+            </div>
+            <div class="rule-item">
+                <i class="fas fa-book text-green"></i>
+                <div>
+                    <strong>Số sách tối đa</strong>
+                    <span>5 cuốn cùng lúc</span>
+                </div>
+            </div>
+            <div class="rule-item">
+                <i class="fas fa-money-bill text-orange"></i>
+                <div>
+                    <strong>Phí quá hạn</strong>
+                    <span>2.000 ₫/ngày</span>
+                </div>
+            </div>
+            <div class="rule-item">
+                <i class="fas fa-shield-alt text-red"></i>
+                <div>
+                    <strong>Làm mất/hỏng</strong>
+                    <span>Bồi thường theo mức độ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="user-footer">
+    <div class="footer-content">
+        <div class="footer-brand"><i class="fas fa-book-reader fa-2x"></i><span>Thư Viện Số</span></div>
+        <p>© 2026 Hệ Thống Quản Lý Thư Viện</p>
+    </div>
+</footer>
+
+<script>
+document.querySelector('.user-btn').addEventListener('click', function() {
+    document.querySelector('.dropdown-menu').classList.toggle('show');
+});
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.user-dropdown')) {
+        document.querySelector('.dropdown-menu').classList.remove('show');
+    }
+});
+</script>
+</body>
+</html>

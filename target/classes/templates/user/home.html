@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư Viện Số - Trang Chủ</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ── ENHANCED HOME PAGE STYLES ──────────────────────── */
+
+        /* Book Grid: exactly 4 columns */
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 22px;
+        }
+        @media (max-width: 1100px) { .book-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 768px)  { .book-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 480px)  { .book-grid { grid-template-columns: 1fr; } }
+
+        /* Enhanced Book Card */
+        .book-card {
+            background: #fff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(67,97,238,0.08);
+            transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), box-shadow 0.3s;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(67,97,238,0.07);
+        }
+        .book-card:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 0 20px 48px rgba(67,97,238,0.18);
+        }
+
+        /* Book Cover with real image support */
+        .book-cover {
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .book-cover img.cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+        .book-card:hover .cover-img { transform: scale(1.05); }
+
+        .book-cover-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .book-cover-placeholder i { color: rgba(255,255,255,0.85); }
+        .placeholder-title {
+            color: rgba(255,255,255,0.9);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            padding: 0 12px;
+            line-height: 1.3;
+            max-height: 48px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+
+        .book-category-tag {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.45);
+            backdrop-filter: blur(4px);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.3px;
+            z-index: 2;
+        }
+
+        .book-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(27,39,78,0.6);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 3;
+        }
+        .book-card:hover .book-overlay { opacity: 1; }
+
+        /* Enhanced Book Info */
+        .book-info {
+            padding: 16px 16px 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .book-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #1a202c;
+            margin-bottom: 5px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .book-author {
+            font-size: 12px;
+            color: #718096;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .book-author i { color: #4361ee; font-size: 10px; }
+
+        .book-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .book-year {
+            font-size: 11px;
+            color: #a0aec0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .book-avail {
+            font-size: 11px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 20px;
+        }
+        .book-avail.available {
+            color: #16a34a;
+            background: #dcfce7;
+        }
+        .book-avail.unavailable {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+        .book-avail .fa-circle { font-size: 6px; }
+
+        .book-actions {
+            display: flex;
+            gap: 7px;
+            margin-top: auto;
+        }
+        .btn-book-detail, .btn-book-reserve {
+            flex: 1;
+            padding: 8px 6px;
+            text-align: center;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            text-decoration: none;
+        }
+        .btn-book-detail {
+            background: #f0f4ff;
+            color: #4361ee;
+            border: 1.5px solid #c7d2fe;
+        }
+        .btn-book-detail:hover { background: #e0e7ff; }
+        .btn-book-reserve {
+            background: linear-gradient(135deg, #4361ee, #6c8afb);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(67,97,238,0.3);
+        }
+        .btn-book-reserve:hover {
+            background: linear-gradient(135deg, #3651d4, #5a78f0);
+            box-shadow: 0 6px 16px rgba(67,97,238,0.4);
+        }
+        .btn-book-reserve.disabled {
+            background: #e2e8f0;
+            color: #a0aec0;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Category filter enhancements */
+        .category-filter {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .cat-btn {
+            padding: 7px 16px;
+            border-radius: 25px;
+            border: 2px solid #e2e8f0;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #4a5568;
+            background: #fff;
+            transition: all 0.2s;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            text-decoration: none;
+        }
+        .cat-btn:hover { border-color: #4361ee; color: #4361ee; background: #f0f4ff; }
+        .cat-btn.active {
+            background: linear-gradient(135deg, #4361ee, #6c8afb);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(67,97,238,0.25);
+        }
+
+        /* Section header */
+        .section-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .section-header-left h2 {
+            font-size: 22px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .section-header-left h2 i { color: #4361ee; }
+        .result-count {
+            font-size: 13px;
+            color: #718096;
+            font-weight: 600;
+        }
+        .result-count strong { color: #4361ee; }
+
+        /* Pagination enhanced */
+        .user-pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            margin-top: 40px;
+        }
+        .page-btn, .page-num {
+            min-width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            color: #4a5568;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            transition: all 0.2s;
+            text-decoration: none;
+            padding: 0 6px;
+        }
+        .page-btn:hover, .page-num:hover { border-color: #4361ee; color: #4361ee; background: #f0f4ff; }
+        .page-num.active {
+            background: linear-gradient(135deg, #4361ee, #6c8afb);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(67,97,238,0.25);
+        }
+
+        /* Hero enhancements */
+        .hero-banner {
+            background: linear-gradient(135deg, #0f1729 0%, #1e2a4a 40%, #2d3e6b 70%, #4361ee 100%);
+        }
+
+        /* Decorative dots in hero */
+        .hero-banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+            background-size: 30px 30px;
+            pointer-events: none;
+        }
+
+        /* Loading shimmer for book images */
+        .img-loading {
+            background: linear-gradient(90deg, #f0f4f8 25%, #e2e8f0 50%, #f0f4f8 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+    </style>
+</head>
+<body class="user-body">
+
+<!-- Navbar -->
+<nav class="user-navbar">
+    <div class="navbar-container">
+        <div class="nav-brand">
+            <i class="fas fa-book-reader"></i>
+            <span>Thư Viện Số</span>
+        </div>
+        <ul class="nav-links">
+            <li><a th:href="@{/user/home}" class="nav-link active"><i class="fas fa-home"></i> Trang Chủ</a></li>
+            <li><a th:href="@{/user/reservations}" class="nav-link"><i class="fas fa-bookmark"></i> Đặt Sách</a></li>
+            <li><a th:href="@{/user/profile}" class="nav-link"><i class="fas fa-user"></i> Cá Nhân</a></li>
+        </ul>
+        <div class="nav-user">
+            <div class="user-dropdown">
+                <button class="user-btn">
+                    <i class="fas fa-user-circle"></i>
+                    <span sec:authentication="name">User</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <a th:href="@{/user/profile}"><i class="fas fa-user"></i> Trang cá nhân</a>
+                    <form th:action="@{/logout}" method="post" style="margin:0">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" style="background:none;border:none;cursor:pointer;padding:8px 16px;width:100%;text-align:left;color:inherit"><i class="fas fa-sign-out-alt"></i> Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Banner -->
+<section class="hero-banner">
+    <div class="hero-content">
+        <div class="hero-badge"><i class="fas fa-star"></i> Thư Viện Số Hiện Đại</div>
+        <h1 class="hero-title">Chào Mừng Đến Với<br><span class="gradient-text">Hệ Thống Thư Viện</span></h1>
+        <p class="hero-desc">Khám phá kho sách phong phú với hàng nghìn đầu sách đa dạng thể loại.<br>
+            Đặt sách, mượn sách và quản lý lịch sử mượn trả một cách tiện lợi.</p>
+        <div class="hero-stats">
+            <div class="hero-stat"><strong th:text="${books.totalElements}">0</strong><span>Đầu sách</span></div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat"><strong>Miễn phí</strong><span>Đăng ký</span></div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat"><strong>14 ngày</strong><span>Thời gian mượn</span></div>
+        </div>
+        <form th:action="@{/user/home}" method="get" class="hero-search">
+            <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm sách theo tên, tác giả, thể loại...">
+            <button type="submit"><i class="fas fa-search"></i> Tìm Kiếm</button>
+        </form>
+    </div>
+    <div class="hero-image">
+        <div class="hero-book-stack">
+            <div class="book-card-float bc1"><i class="fas fa-book fa-2x"></i></div>
+            <div class="book-card-float bc2"><i class="fas fa-laptop-code fa-2x"></i></div>
+            <div class="book-card-float bc3"><i class="fas fa-graduation-cap fa-2x"></i></div>
+        </div>
+    </div>
+</section>
+
+<!-- Alerts -->
+<div class="container" style="padding-top:20px">
+    <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+    <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+</div>
+
+<!-- Category Filter + Book Grid -->
+<section class="section-books">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-header-left">
+                <h2><i class="fas fa-books"></i> Kho Sách</h2>
+                <div class="category-filter">
+                    <a th:href="@{/user/home(keyword=${keyword})}" th:class="${(category == null || category == '') ? 'cat-btn active' : 'cat-btn'}">
+                        <i class="fas fa-layer-group"></i> Tất cả
+                    </a>
+                    <a th:each="cat : ${categories}"
+                       th:href="@{/user/home(category=${cat}, keyword=${keyword})}"
+                       th:text="${cat}"
+                       th:class="${cat == category ? 'cat-btn active' : 'cat-btn'}"></a>
+                </div>
+            </div>
+            <div class="result-count" th:if="${books.totalElements > 0}">
+                Tìm thấy <strong th:text="${books.totalElements}">0</strong> cuốn sách
+            </div>
+        </div>
+
+        <!-- Book Grid: 4 per row -->
+        <div class="book-grid">
+            <div th:each="b : ${books.content}" class="book-card">
+                <!-- Cover -->
+                <div class="book-cover">
+
+                    <!-- Ưu tiên 1: coverImage từ DB (đã được update bằng SQL) -->
+                    <img th:if="${b.coverImage != null and !#strings.isEmpty(b.coverImage)}"
+                         th:src="${b.coverImage}"
+                         class="cover-img"
+                         th:alt="${b.title}">
+
+                    <!-- Ưu tiên 2: Open Library qua ISBN (chỉ khi không có coverImage) -->
+                    <img th:if="${(b.coverImage == null or #strings.isEmpty(b.coverImage)) and (b.isbn != null and !#strings.isEmpty(b.isbn))}"
+                         th:src="${'https://covers.openlibrary.org/b/isbn/' + b.isbn + '-M.jpg'}"
+                         class="cover-img"
+                         th:alt="${b.title}">
+
+                    <!-- Gradient placeholder with book title -->
+                    <div class="book-cover-placeholder cover-grad"
+                         th:attr="data-title=${b.title},data-cat=${b.category}">
+                        <i class="fas fa-book-open fa-2x" style="color:rgba(255,255,255,0.75)"></i>
+                        <div class="placeholder-title" th:text="${b.title}"></div>
+                    </div>
+                    <div class="book-category-tag" th:text="${b.category ?: 'Sách'}"></div>
+
+                    <div class="book-overlay">
+                        <a th:href="@{/user/books/{id}(id=${b.id})}" class="btn btn-light btn-sm">
+                            <i class="fas fa-eye"></i> Xem chi tiết
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="book-info">
+                    <h4 class="book-title" th:text="${b.title}">Tên sách</h4>
+                    <p class="book-author"><i class="fas fa-feather-alt"></i> <span th:text="${b.author}">Tác giả</span></p>
+                    <div class="book-meta">
+                        <span class="book-year" th:if="${b.publishYear != null}">
+                            <i class="fas fa-calendar-alt"></i> <span th:text="${b.publishYear}"></span>
+                        </span>
+                        <span th:class="${b.availableQuantity > 0 ? 'book-avail available' : 'book-avail unavailable'}">
+                            <i class="fas fa-circle"></i>
+                            <span th:text="${b.availableQuantity > 0 ? 'Còn ' + b.availableQuantity + ' cuốn' : 'Hết sách'}"></span>
+                        </span>
+                    </div>
+                    <div class="book-actions">
+                        <a th:href="@{/user/books/{id}(id=${b.id})}" class="btn-book-detail">
+                            <i class="fas fa-info-circle"></i> Chi tiết
+                        </a>
+                        <form th:action="@{/user/reservations/request}" method="post" style="flex:1;display:flex"
+                              onsubmit="return confirm('Bạn có chắc chắn muốn đặt giữ cuốn sách này không?');">
+                            <input type="hidden" name="bookId" th:value="${b.id}">
+                            <input type="hidden" name="redirectTo" value="home">
+                            <button type="submit" style="width:100%"
+                                    th:disabled="${b.availableQuantity == 0}"
+                                    th:class="${b.availableQuantity > 0 ? 'btn-book-reserve' : 'btn-book-reserve disabled'}">
+                                <i class="fas fa-bookmark"></i>
+                                <span th:text="${b.availableQuantity > 0 ? 'Đặt sách' : 'Hết sách'}">Đặt sách</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty state -->
+        <div th:if="${#lists.isEmpty(books.content)}" class="empty-books">
+            <i class="fas fa-search fa-3x"></i>
+            <h3>Không tìm thấy sách</h3>
+            <p>Thử tìm kiếm với từ khóa khác hoặc chọn thể loại khác</p>
+            <a th:href="@{/user/home}" class="btn btn-primary">Xem tất cả sách</a>
+        </div>
+
+        <!-- Pagination -->
+        <div class="user-pagination" th:if="${books.totalPages > 1}">
+            <a th:if="${books.hasPrevious()}"
+               th:href="@{/user/home(page=${currentPage - 1}, keyword=${keyword}, category=${category})}"
+               class="page-btn"><i class="fas fa-chevron-left"></i></a>
+
+            <a th:each="i : ${#numbers.sequence(0, books.totalPages - 1)}"
+               th:href="@{/user/home(page=${i}, keyword=${keyword}, category=${category})}"
+               th:text="${i + 1}"
+               th:class="${i == currentPage ? 'page-num active' : 'page-num'}"></a>
+
+            <a th:if="${books.hasNext()}"
+               th:href="@{/user/home(page=${currentPage + 1}, keyword=${keyword}, category=${category})}"
+               class="page-btn"><i class="fas fa-chevron-right"></i></a>
+        </div>
+
+        <div class="pagination-info" th:if="${books.totalPages > 0}">
+            Hiển thị <strong th:text="${books.numberOfElements}"></strong> /
+            <strong th:text="${books.totalElements}"></strong> sách
+            (Trang <strong th:text="${currentPage + 1}"></strong> /
+            <strong th:text="${books.totalPages}"></strong>)
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="user-footer">
+    <div class="footer-content">
+        <div class="footer-brand">
+            <i class="fas fa-book-reader fa-2x"></i>
+            <span>Thư Viện Số</span>
+        </div>
+        <p>© 2026 Hệ Thống Quản Lý Thư Viện. Được phát triển bởi nhóm sinh viên.</p>
+    </div>
+</footer>
+
+<script>
+// ── Dropdown ──────────────────────────────────────────────────
+document.querySelector('.user-btn').addEventListener('click', function() {
+    document.querySelector('.dropdown-menu').classList.toggle('show');
+});
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.user-dropdown')) {
+        document.querySelector('.dropdown-menu').classList.remove('show');
+    }
+});
+
+// ── Gradient palettes cho placeholder ────────────────────────
+const coverGradients = [
+    'linear-gradient(135deg, #4361ee 0%, #6c8afb 100%)',
+    'linear-gradient(135deg, #2ecc71 0%, #1abc9c 100%)',
+    'linear-gradient(135deg, #e74c3c 0%, #c0392b 100%)',
+    'linear-gradient(135deg, #f39c12 0%, #e67e22 100%)',
+    'linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%)',
+    'linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%)',
+    'linear-gradient(135deg, #00b894 0%, #00cec9 100%)',
+    'linear-gradient(135deg, #e17055 0%, #d63031 100%)',
+    'linear-gradient(135deg, #fdcb6e 0%, #e17055 100%)',
+    'linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%)'
+];
+
+// ── Khởi tạo từng book card ───────────────────────────────────
+document.querySelectorAll('.book-card').forEach(function(card, idx) {
+    var placeholder = card.querySelector('.cover-grad');
+    var imgs = card.querySelectorAll('.cover-img');
+    var gradient = coverGradients[idx % coverGradients.length];
+
+    // Gradient placeholder hiện ngay
+    if (placeholder) {
+        placeholder.style.background = gradient;
+        placeholder.style.display = 'flex';
+    }
+
+    // Hiển thị ảnh từ DB (cover_image) nếu có, ẩn nếu lỗi
+    imgs.forEach(function(img) {
+        if (!img.src || img.src === window.location.href) {
+            img.style.display = 'none';
+            return;
+        }
+        img.style.opacity = '0';
+        img.style.transition = 'opacity 0.4s';
+
+        var onLoad = function() {
+            // Kiểm tra ảnh thực sự có nội dung (không phải 1x1 placeholder)
+            if (img.naturalWidth > 10 && img.naturalHeight > 10) {
+                img.style.opacity = '1';
+                if (placeholder) placeholder.style.display = 'none';
+            } else {
+                img.style.display = 'none';
+            }
+        };
+        var onErr = function() {
+            img.style.display = 'none';
+        };
+
+        img.addEventListener('load', onLoad);
+        img.addEventListener('error', onErr);
+        if (img.complete) {
+            if (img.naturalWidth > 10) onLoad(); else onErr();
+        }
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Sách</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link active"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <form th:action="@{/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="logout-btn" title="Đăng xuất"><i class="fas fa-sign-out-alt"></i></button>
+            </form>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-book"></i> Quản Lý Sách</h1>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+
+        <div class="toolbar">
+            <form th:action="@{/librarian/books}" method="get" class="search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên, tác giả, ISBN..." class="form-control">
+                    <button type="submit" class="btn btn-primary">Tìm</button>
+                    <a th:href="@{/librarian/books}" class="btn btn-outline" th:if="${keyword != ''}">Xóa lọc</a>
+                </div>
+            </form>
+            <a th:href="@{/librarian/books/add}" class="btn btn-success"><i class="fas fa-plus"></i> Thêm Sách</a>
+        </div>
+
+        <div class="table-card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mã sách</th>
+                        <th>Tên sách</th>
+                        <th>Tác giả</th>
+                        <th>Thể loại</th>
+                        <th>Tổng SL</th>
+                        <th>Còn lại</th>
+                        <th>Giá</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="b, i : ${books.content}">
+                        <td th:text="${i.index + 1 + books.number * 10}"></td>
+                        <td><code th:text="${b.bookId}"></code></td>
+                        <td>
+                            <strong th:text="${b.title}"></strong>
+                            <div class="text-muted text-sm" th:text="${b.isbn != null ? 'ISBN: ' + b.isbn : ''}"></div>
+                        </td>
+                        <td th:text="${b.author}"></td>
+                        <td><span class="tag" th:text="${b.category ?: '-'}"></span></td>
+                        <td th:text="${b.quantity}"></td>
+                        <td>
+                            <span th:class="${b.availableQuantity > 0 ? 'badge badge-success' : 'badge badge-danger'}"
+                                  th:text="${b.availableQuantity}"></span>
+                        </td>
+                        <td th:text="${#numbers.formatDecimal(b.price, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></td>
+                        <td>
+                            <span th:switch="${b.status.name()}">
+                                <span th:case="'AVAILABLE'" class="badge badge-success">Có sẵn</span>
+                                <span th:case="'UNAVAILABLE'" class="badge badge-warning">Hết</span>
+                                <span th:case="'DAMAGED'" class="badge badge-danger">Hỏng</span>
+                                <span th:case="'LOST'" class="badge badge-dark">Mất</span>
+                            </span>
+                        </td>
+                        <td class="action-cell">
+                            <a th:href="@{/librarian/books/edit/{id}(id=${b.id})}" class="btn btn-xs btn-warning"><i class="fas fa-edit"></i></a>
+                            <form th:action="@{/librarian/books/delete/{id}(id=${b.id})}" method="post" style="display:inline">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button type="button" class="btn btn-xs btn-danger"
+                                        th:data-name="${b.title}"
+                                        onclick="openDeleteModal(this)"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(books.content)}">
+                        <td colspan="10" class="text-center text-muted">Không tìm thấy sách nào</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${books.totalPages > 1}">
+            <a th:each="i : ${#numbers.sequence(0, books.totalPages - 1)}"
+               th:href="@{/librarian/books(page=${i}, keyword=${keyword})}"
+               th:text="${i + 1}"
+               th:class="${i == currentPage ? 'page-link active' : 'page-link'}"></a>
+        </div>
+    </main>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal-overlay" style="display:none">
+    <div class="modal-box">
+        <div class="modal-icon" style="color:#dc3545"><i class="fas fa-trash-alt"></i></div>
+        <h3 class="modal-title">Xác nhận xóa sách</h3>
+        <p class="modal-msg">Bạn có chắc muốn xóa cuốn sách:</p>
+        <p id="deleteTargetName" style="font-weight:700;font-size:1.1em;color:#333;margin:8px 0 16px"></p>
+        <p style="color:#888;font-size:0.9em">Hành động này không thể hoàn tác!</p>
+        <div class="modal-actions">
+            <button type="button" onclick="closeDeleteModal()" class="btn-modal-cancel">
+                <i class="fas fa-arrow-left"></i> Hủy bỏ
+            </button>
+            <button type="button" id="deleteConfirmBtn" class="btn-modal-confirm" style="background:#dc3545">
+                <i class="fas fa-trash"></i> Xác nhận
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+var pendingDeleteForm = null;
+function openDeleteModal(btn) {
+    pendingDeleteForm = btn.closest('form');
+    document.getElementById('deleteTargetName').textContent = btn.getAttribute('data-name');
+    document.getElementById('deleteModal').style.display = 'flex';
+}
+function closeDeleteModal() {
+    pendingDeleteForm = null;
+    document.getElementById('deleteModal').style.display = 'none';
+}
+document.getElementById('deleteConfirmBtn').addEventListener('click', function() {
+    if (pendingDeleteForm) pendingDeleteForm.submit();
+});
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+});
+</script>
+</body>
+</html>

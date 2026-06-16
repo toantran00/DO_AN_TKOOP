@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Độc Giả</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link active"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-users"></i> Quản Lý Độc Giả</h1>
+        </div>
+
+        <!-- Alerts -->
+        <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
+
+        <!-- Search + Add -->
+        <div class="toolbar">
+            <form th:action="@{/librarian/readers}" method="get" class="search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên, mã, email..." class="form-control">
+                    <button type="submit" class="btn btn-primary">Tìm</button>
+                    <a th:href="@{/librarian/readers}" class="btn btn-outline" th:if="${keyword != ''}">Xóa lọc</a>
+                </div>
+            </form>
+            <a th:href="@{/librarian/readers/add}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Thêm Độc Giả
+            </a>
+        </div>
+
+        <!-- Table -->
+        <div class="table-card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mã ĐG</th>
+                        <th>Họ tên</th>
+                        <th>Email</th>
+                        <th>Điện thoại</th>
+                        <th>Trạng thái thẻ</th>
+                        <th>Nợ phí</th>
+                        <th>Ngày hết hạn</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r, i : ${readers.content}">
+                        <td th:text="${i.index + 1 + readers.number * 10}"></td>
+                        <td><code th:text="${r.readerId}"></code></td>
+                        <td><strong th:text="${r.fullName}"></strong></td>
+                        <td th:text="${r.email}"></td>
+                        <td th:text="${r.phone}"></td>
+                        <td>
+                            <span th:switch="${r.cardStatus.name()}">
+                                <span th:case="'ACTIVE'" class="badge badge-success">Hoạt động</span>
+                                <span th:case="'LOCKED'" class="badge badge-danger">Bị khóa</span>
+                                <span th:case="'EXPIRED'" class="badge badge-warning">Hết hạn</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span th:if="${r.debt > 0}" class="text-danger">
+                                <strong th:text="${#numbers.formatDecimal(r.debt, 0, 'COMMA', 0, 'POINT') + ' ₫'}"></strong>
+                            </span>
+                            <span th:unless="${r.debt > 0}" class="text-success">Không nợ</span>
+                        </td>
+                        <td th:text="${r.cardExpiryDate != null ? #temporals.format(r.cardExpiryDate, 'dd/MM/yyyy') : '-'}"></td>
+                        <td class="action-cell">
+                            <a th:href="@{/librarian/readers/view/{id}(id=${r.id})}" class="btn btn-xs btn-info" title="Xem chi tiết"><i class="fas fa-eye"></i></a>
+                            <a th:href="@{/librarian/readers/edit/{id}(id=${r.id})}" class="btn btn-xs btn-warning" title="Sửa"><i class="fas fa-edit"></i></a>
+
+                            <form th:if="${r.cardStatus.name() == 'ACTIVE'}"
+                                  th:action="@{/librarian/readers/lock/{id}(id=${r.id})}" method="post" style="display:inline">
+                                <button class="btn btn-xs btn-orange" title="Khóa thẻ" onclick="return confirm('Khóa thẻ độc giả này?')">
+                                    <i class="fas fa-lock"></i>
+                                </button>
+                            </form>
+                            <form th:if="${r.cardStatus.name() == 'LOCKED'}"
+                                  th:action="@{/librarian/readers/unlock/{id}(id=${r.id})}" method="post" style="display:inline">
+                                <button class="btn btn-xs btn-success" title="Mở khóa">
+                                    <i class="fas fa-unlock"></i>
+                                </button>
+                            </form>
+
+                            <form th:action="@{/librarian/readers/delete/{id}(id=${r.id})}" method="post" style="display:inline">
+                                <button class="btn btn-xs btn-danger" title="Xóa"
+                                        onclick="return confirm('Xóa độc giả này? Hành động không thể hoàn tác!')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(readers.content)}">
+                        <td colspan="9" class="text-center text-muted">Không tìm thấy độc giả nào</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" th:if="${readers.totalPages > 1}">
+            <a th:each="i : ${#numbers.sequence(0, readers.totalPages - 1)}"
+               th:href="@{/librarian/readers(page=${i}, keyword=${keyword})}"
+               th:text="${i + 1}"
+               th:class="${i == currentPage ? 'page-link active' : 'page-link'}"></a>
+        </div>
+    </main>
+</div>
+</body>
+</html>

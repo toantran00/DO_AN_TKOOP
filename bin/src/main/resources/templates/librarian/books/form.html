@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${book.id != null ? 'Sửa Sách' : 'Thêm Sách'}">Form Sách</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="lib-body">
+<div class="lib-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><i class="fas fa-book-open"></i><span>Thư Viện</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/librarian/dashboard}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+            <a th:href="@{/librarian/readers}" class="sidebar-link"><i class="fas fa-users"></i><span>Quản Lý Độc Giả</span></a>
+            <a th:href="@{/librarian/books}" class="sidebar-link active"><i class="fas fa-book"></i><span>Quản Lý Sách</span></a>
+            <a th:href="@{/librarian/reservations}" class="sidebar-link"><i class="fas fa-bookmark"></i><span>Yêu Cầu Đặt Sách</span></a>
+            <a th:href="@{/librarian/borrow-return}" class="sidebar-link"><i class="fas fa-exchange-alt"></i><span>Quầy Mượn/Trả</span></a>
+            <a th:href="@{/librarian/penalties}" class="sidebar-link"><i class="fas fa-exclamation-triangle"></i><span>Xử Lý Vi Phạm</span></a>
+            <a th:href="@{/librarian/inventory}" class="sidebar-link"><i class="fas fa-clipboard-list"></i><span>Kiểm Kê Kho</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div><div class="username" sec:authentication="name">Admin</div><div class="role-badge">Thủ Thư</div></div>
+            <a th:href="@{/logout}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-book-medical" th:if="${book.id == null}"></i>
+                <i class="fas fa-book-open" th:unless="${book.id == null}"></i>
+                <span th:text="${book.id != null ? 'Sửa Thông Tin Sách' : 'Thêm Sách Mới'}"></span>
+            </h1>
+            <a th:href="@{/librarian/books}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Quay lại</a>
+        </div>
+
+        <div class="form-card">
+            <form th:action="${book.id != null ? '/librarian/books/edit/' + book.id : '/librarian/books/add'}"
+                  method="post" th:object="${book}">
+
+                <div class="form-row">
+                    <div class="form-group" style="flex:2">
+                        <label><i class="fas fa-heading"></i> Tên sách <span class="required">*</span></label>
+                        <input type="text" th:field="*{title}" class="form-control" placeholder="Tên đầy đủ của sách" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-user-pen"></i> Tác giả <span class="required">*</span></label>
+                        <input type="text" th:field="*{author}" class="form-control" placeholder="Nguyễn Văn A" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-barcode"></i> ISBN</label>
+                        <input type="text" th:field="*{isbn}" class="form-control" placeholder="978-604-...">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-building"></i> Nhà xuất bản</label>
+                        <input type="text" th:field="*{publisher}" class="form-control" placeholder="NXB Giáo Dục">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar"></i> Năm xuất bản</label>
+                        <input type="number" th:field="*{publishYear}" class="form-control" placeholder="2023" min="1900" max="2030">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Thể loại</label>
+                        <input type="text" th:field="*{category}" class="form-control" placeholder="Lập trình, Toán học,...">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-map-pin"></i> Vị trí kệ sách</label>
+                        <input type="text" th:field="*{location}" class="form-control" placeholder="A1-01">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-sort-numeric-up"></i> Số lượng <span class="required">*</span></label>
+                        <input type="number" th:field="*{quantity}" class="form-control" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-money-bill-wave"></i> Giá (VND) <span class="required">*</span></label>
+                        <input type="number" th:field="*{price}" class="form-control" min="0" step="1000" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Mô tả</label>
+                    <textarea th:field="*{description}" class="form-control" rows="3" placeholder="Mô tả ngắn về cuốn sách..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        <span th:text="${book.id != null ? 'Cập Nhật' : 'Thêm Sách'}"></span>
+                    </button>
+                    <a th:href="@{/librarian/books}" class="btn btn-outline">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>
